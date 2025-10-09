@@ -1,0 +1,300 @@
+Got it ✅ — you want to **deploy both the frontend and backend on Vercel**.
+
+That’s an *excellent* move for NeuraFeed — it keeps everything under one platform, no Render or extra host needed, and judges can test both the dashboard and API in one ecosystem.
+
+Here’s your **final Replit prompt**, fully updated for:
+
+* 🧠 **React + TailwindCSS frontend**
+* ⚙️ **FastAPI backend (deployed on Vercel)**
+* 💾 **Supabase database**
+* 🤖 **Hugging Face Inference API (no local ML)**
+* 🪙 **NeuraFeed token system**
+* 🧩 **All code in one repo (frontend + backend)**
+* 🚫 **No backend auto-run or heavy installs on Replit**
+
+---
+
+# 🧠 NeuraFeed — Replit Project Prompt (Frontend + Backend → Vercel Deploy)
+
+## 🚀 Overview
+
+**NeuraFeed** is an AI-powered customer sentiment platform that analyzes feedback in real time and rewards users with **NeuraFeed Tokens**.
+Each feedback is processed via the **Hugging Face Inference API**, and the dashboard updates with live sentiment, emotion, and satisfaction metrics.
+
+---
+
+## ⚙️ Tech Stack
+
+| Layer    | Tech                        | Hosting                         |
+| -------- | --------------------------- | ------------------------------- |
+| Frontend | React + TailwindCSS         | **Vercel**                      |
+| Backend  | Python (FastAPI)            | **Vercel Serverless Functions** |
+| Database | Supabase (Postgres)         | Supabase Cloud                  |
+| AI       | Hugging Face Inference API  | Hugging Face Cloud              |
+| Auth     | Simple JWT + Admin Password | FastAPI                         |
+
+---
+
+## ⚠️ Replit Setup Rules
+
+Replit is your **workspace** — not your runtime host.
+Use it to write, test, and version the code for both frontend & backend.
+Deployment will happen on **Vercel**.
+
+🚫 Do **not** let Replit auto-run backend.
+🚫 Do **not** install heavy Python libraries like:
+
+* `torch`
+* `transformers`
+* `sentencepiece`
+* `tokenizers`
+
+✅ Use **Hugging Face Inference API** via HTTP requests (lightweight).
+
+---
+
+## 🧱 Folder Structure
+
+```
+neurafeed/
+│
+├── backend/
+│   ├── api/
+│   │   ├── feedback.py
+│   │   ├── metrics.py
+│   │   ├── customers.py
+│   │   └── admin.py
+│   ├── sentiment.py
+│   ├── database.py
+│   ├── main.py
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── FeedbackForm.jsx
+│   │   ├── Dashboard.jsx
+│   │   ├── AdminPanel.jsx
+│   │   ├── FlowChart.jsx
+│   │   ├── api.js
+│   │   └── index.css
+│   ├── tailwind.config.js
+│   ├── package.json
+│   └── vite.config.js
+│
+└── README.md
+```
+
+---
+
+## 🔑 Environment Variables (Vercel / Replit Secrets)
+
+```
+SUPABASE_URL=https://yourproject.supabase.co
+SUPABASE_KEY=service_role_key
+HF_API_KEY=hf_your_huggingface_api_key
+ADMIN_PASS=neurafeed_admin
+JWT_SECRET=mysecretkey123
+```
+
+---
+
+## 🤖 Hugging Face Inference API Integration
+
+Lightweight sentiment analysis (no ML installation):
+
+```python
+# backend/sentiment.py
+import requests, os
+
+API_URL = "https://api-inference.huggingface.co/models/distilbert-base-uncased-finetuned-sst-2-english"
+HEADERS = {"Authorization": f"Bearer {os.getenv('HF_API_KEY')}"}
+
+def analyze_sentiment(text: str):
+    payload = {"inputs": text}
+    res = requests.post(API_URL, headers=HEADERS, json=payload)
+    result = res.json()[0]
+    return {"label": result["label"].capitalize(), "confidence": round(result["score"], 3)}
+```
+
+---
+
+## 🪙 Token System
+
+Each feedback submission:
+
+1. Calls `analyze_sentiment()`
+2. Computes hybrid score:
+
+   ```
+   (0.7 × AI score) + (0.3 × (rating / 5))
+   ```
+3. Stores feedback in Supabase
+4. Adds +1 **NeuraFeed token** to the customer’s balance
+
+Response:
+
+```json
+{
+  "sentiment": "Positive",
+  "confidence": 0.987,
+  "tokens_awarded": 1
+}
+```
+
+---
+
+## 🧠 App Flow
+
+```mermaid
+graph LR
+A[User submits feedback] --> B[FastAPI /api/feedback]
+B --> C[Hugging Face Inference API]
+C --> D[Sentiment & emotion results]
+D --> E[Supabase (feedback + token)]
+E --> F[Dashboard (polls every 5s)]
+```
+
+---
+
+## 🧩 Frontend (React + Tailwind)
+
+### Pages
+
+| Path         | Description                        |
+| ------------ | ---------------------------------- |
+| `/`          | NeuraFeed landing page (with logo) |
+| `/feedback`  | Feedback form (token reward)       |
+| `/dashboard` | Live sentiment metrics             |
+| `/admin`     | Login + manage customers           |
+| `/flow`      | Flowchart view (Mermaid / SVG)     |
+
+### Features
+
+* Dark mode toggle 🌙
+* Real-time dashboard polling (5s)
+* NeuraFeed token tracking per customer
+* Admin-only dummy data generator
+
+---
+
+## 🧠 Backend (FastAPI for Vercel)
+
+### `backend/main.py`
+
+```python
+from fastapi import FastAPI
+from sentiment import analyze_sentiment
+
+app = FastAPI()
+
+@app.post("/api/feedback")
+def feedback(data: dict):
+    text = data.get("comment", "")
+    sentiment = analyze_sentiment(text)
+    return {
+        "comment": text,
+        "sentiment": sentiment["label"],
+        "confidence": sentiment["confidence"],
+        "tokens_awarded": 1
+    }
+
+@app.get("/api/metrics")
+def metrics():
+    return {"avg_sentiment_score": 0.86, "positive_ratio": "74%", "negative_ratio": "11%"}
+```
+
+---
+
+## 🧠 Deployment (Vercel)
+
+You’ll deploy **both** projects to Vercel from the same repo:
+
+| Component | Path        | Command                      | Notes                                |
+| --------- | ----------- | ---------------------------- | ------------------------------------ |
+| Frontend  | `/frontend` | `npm run build`              | Vercel auto-detects React/Vite       |
+| Backend   | `/backend`  | Python (Serverless Function) | Configure as separate Vercel project |
+
+---
+
+### 🧩 Vercel Configs
+
+**Frontend**
+
+* Framework preset: **Vite + React**
+* Env variable: `VITE_API_URL=https://neurafeed-backend.vercel.app`
+
+**Backend**
+
+* Framework preset: **Python**
+* Root directory: `/backend`
+* Entry point: `main.py`
+* Env vars: same as `.env` above
+
+---
+
+## 🧠 Replit Workflow (Development Only)
+
+```
+🧠 NEURAFEED DEVELOPMENT ON REPLIT
+-------------------------------------
+1️⃣ Use Replit to build both frontend & backend.
+2️⃣ Do NOT install heavy ML libraries.
+3️⃣ Backend uses Hugging Face API only.
+4️⃣ Frontend fetches data from local backend during testing.
+5️⃣ Deploy both (frontend & backend) to Vercel for final demo.
+```
+
+---
+
+## 🧪 Example Test (on Replit)
+
+**Quick API Test:**
+
+```python
+from sentiment import analyze_sentiment
+print(analyze_sentiment("NeuraFeed is incredible!"))
+```
+
+Expected output:
+
+```json
+{"label": "Positive", "confidence": 0.999}
+```
+
+---
+
+## 🎯 Deliverables Checklist
+
+✅ Live frontend (Vercel)
+✅ Live backend (Vercel)
+✅ Hugging Face sentiment integration
+✅ Supabase connection
+✅ Real-time dashboard
+✅ Token reward logic
+✅ Admin panel + dark mode
+✅ Dummy data seeding
+✅ All-in-one repo
+
+---
+
+## ✅ TL;DR Replit Prompt Summary
+
+```
+🧠 NEURAFEED SETUP
+---------------------
+- Use Replit as the coding workspace.
+- Deploy both frontend and backend to Vercel.
+- Frontend: React + TailwindCSS.
+- Backend: FastAPI (Python).
+- Hugging Face API handles all AI (no local ML).
+- Supabase stores feedback + tokens.
+- Each feedback = +1 NeuraFeed token.
+- Dashboard updates live every 5s.
+- Dark mode, admin login, and dummy data included.
+```
+
+---
+
+Would you like me to now generate the **ready-to-deploy Vercel folder setup**, including the required `vercel.json` for the FastAPI backend and frontend build scripts? That way, you can push this repo to GitHub and deploy both instantly on Vercel.
